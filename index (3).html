@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>經管商情靶場｜知識防衛戰 Ultimate Edition</title>
+  <style>
+    :root {
+      --bg: #070d19;
+      --panel: #0f1a2e;
+      --panel-2: #16243d;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --gold: #f59e0b;
+      --ok: #22c55e;
+      --danger: #ef4444;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: rgba(56, 189, 248, 0.28);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at top, #13223d 0%, #070d19 65%);
+      color: var(--text);
+    }
+
+    body { display: flex; flex-direction: column; }
+
+    header {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 18px;
+      background: rgba(15, 26, 46, 0.96);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.08rem;
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      letter-spacing: 0.5px;
+    }
+
+    .hud {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.07);
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: transform 0.12s, filter 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:hover { filter: brightness(1.08); }
+    .btn-primary { background: var(--accent); color: #051320; }
+    .btn-ok { background: var(--ok); color: #052e16; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: rgba(255,255,255,0.09); color: #fff; border: 1px solid rgba(255,255,255,0.18); }
+
+    #question-bar {
+      flex: 0 0 auto;
+      background: rgba(10, 18, 34, 0.96);
+      border-bottom: 2px solid var(--gold);
+      padding: 10px 20px;
+      text-align: center;
+      z-index: 15;
+    }
+
+    #q-meta {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 0.8rem;
+      color: var(--gold);
+      font-weight: 800;
+    }
+
+    #q-text {
+      font-size: clamp(1.02rem, 2.3vw, 1.32rem);
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.35;
+    }
+
+    #arena {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 400px;
+      width: 100%;
+      overflow: hidden;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    #game-canvas { display: block; width: 100%; height: 100%; }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 13, 25, 0.9);
+      backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 30;
+      padding: 18px;
+      overflow-y: auto;
+    }
+    .overlay.hidden { display: none; }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      max-width: 720px;
+      width: 100%;
+      max-height: 92%;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal h2 { font-size: 1.7rem; color: var(--accent); margin-bottom: 6px; text-align: center; }
+    .modal p.sub { color: var(--muted); text-align: center; font-size: 0.92rem; line-height: 1.5; margin-bottom: 16px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 600px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    label.lbl { display: block; font-size: 0.84rem; font-weight: 700; color: #cbd5e1; margin-bottom: 5px; }
+    select, input[type="text"], textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: var(--panel-2);
+      color: #fff;
+      font-size: 0.92rem;
+    }
+    select:focus, input:focus { outline: none; border-color: var(--accent); }
+
+    .cat-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      justify-content: center;
+    }
+    .cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cat-chip input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+    .kpi {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .kpi strong { display: block; font-size: 1.5rem; color: var(--gold); }
+    .kpi span { font-size: 0.78rem; color: var(--muted); }
+
+    .review-list { max-height: 210px; overflow-y: auto; margin-top: 10px; text-align: left; }
+    .review-item {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    .q-list { max-height: 260px; overflow-y: auto; margin-top: 12px; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; }
+    .q-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.84rem;
+      align-items: flex-start;
+    }
+    .q-row:last-child { border-bottom: none; }
+    .q-row small { color: var(--muted); display: block; margin-top: 2px; }
+
+    #toast {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 26, 46, 0.96);
+      border: 2px solid var(--accent);
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      max-width: 92%;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 25;
+    }
+    #toast.show { opacity: 1; }
+
+    #timer-bar-wrap {
+      flex: 0 0 auto;
+      height: 5px;
+      background: rgba(255,255,255,0.1);
+      width: 100%;
+    }
+    #timer-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #f59e0b, #ef4444);
+      transition: width 0.1s linear;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand" onclick="openStart()">
+      <span>經管商情靶場</span>
+      <span class="badge">ULTIMATE</span>
+    </div>
+    <div class="hud">
+      <div class="pill">分數：<span id="hud-score">0</span></div>
+      <div class="pill">連勝：<span id="hud-combo">0</span></div>
+      <div class="pill">生命：<span id="hud-hp">3</span></div>
+      <div class="pill">題號：<span id="hud-idx">0</span>/<span id="hud-tot">0</span></div>
+      <button type="button" class="btn btn-ghost" id="btn-sound" onclick="toggleSound()">音效：開</button>
+      <button type="button" class="btn btn-ghost" onclick="openManager()">題庫 (<span id="top-cnt">50</span>)</button>
+    </div>
+  </header>
+
+  <div id="question-bar">
+    <div id="q-meta">
+      <span id="q-cat">準備開始</span>
+      <span id="q-timer-text"></span>
+    </div>
+    <div id="q-text">請選擇題庫領域與模式，點擊「開始防衛戰」！</div>
+  </div>
+  <div id="timer-bar-wrap"><div id="timer-bar"></div></div>
+
+  <div id="arena">
+    <canvas id="game-canvas"></canvas>
+    <div id="toast"></div>
+
+    <!-- 1. 開始設定面板 -->
+    <div id="start-overlay" class="overlay">
+      <div class="modal">
+        <h2>知識防衛戰 Ultimate</h2>
+        <p class="sub">
+          瞄準並射擊正確答案的移動標靶！內建 50 題五大領域題庫、連勝粒子特效、合成音效與自訂題庫管理。
+        </p>
+
+        <label class="lbl" style="text-align:center;">勾選出題領域</label>
+        <div class="cat-checks" id="cat-checks"></div>
+
+        <div class="grid-3">
+          <div>
+            <label class="lbl">遊戲模式</label>
+            <select id="opt-mode">
+              <option value="normal">標準模式（3 命）</option>
+              <option value="extreme">極限狂飆（加速＋限時）</option>
+              <option value="practice">練習模式（無限命）</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl">本局題數</label>
+            <select id="opt-count">
+              <option value="10">10 題（快速戰）</option>
+              <option value="20" selected>20 題（標準戰）</option>
+              <option value="30">30 題（進階戰）</option>
+              <option value="999">全部題目（馬拉松）</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl">歷史最高分</label>
+            <div class="kpi" style="padding:7px;"><strong id="best-score-ui" style="font-size:1.15rem;">0</strong></div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:8px;">
+          <button type="button" class="btn btn-primary" style="padding:13px 34px; font-size:1.05rem;" onclick="startGame()">開始防衛戰</button>
+          <button type="button" class="btn btn-ghost" onclick="openManager()">管理／新增題庫</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 結算畫面 -->
+    <div id="end-overlay" class="overlay hidden">
+      <div class="modal">
+        <h2 id="end-title">任務結算</h2>
+        <p class="sub" id="end-sub"></p>
+        <div class="grid-3">
+          <div class="kpi"><strong id="end-score">0</strong><span>總得分</span></div>
+          <div class="kpi"><strong id="end-acc">0%</strong><span>射擊命中率</span></div>
+          <div class="kpi"><strong id="end-streak">0</strong><span>最高連勝</span></div>
+        </div>
+        <div style="text-align:left; font-weight:800; font-size:0.9rem; color:var(--gold); margin-top:8px;">錯題回顧與詳解</div>
+        <div class="review-list" id="review-list"></div>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+          <button type="button" class="btn btn-primary" onclick="startGame()">再戰一輪</button>
+          <button type="button" class="btn btn-ghost" onclick="openStart()">回主選單</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 題庫管理面板 -->
+    <div id="mgr-overlay" class="overlay hidden">
+      <div class="modal">
+        <h2>題庫管理中心</h2>
+        <p class="sub">自訂題目會儲存在瀏覽器 <code>localStorage</code>，支援匯出 JSON 與重置預設 50 題。</p>
+
+        <form id="q-form" onsubmit="saveQ(event)" style="margin-bottom:14px;">
+          <input type="hidden" id="edit-id" />
+          <div class="grid-2">
+            <select id="f-cat">
+              <option value="經營管理">經營管理</option>
+              <option value="CVP與財務">CVP與財務</option>
+              <option value="行銷商情">行銷商情</option>
+              <option value="AI與資訊">AI與資訊</option>
+              <option value="花蓮與通識">花蓮與通識</option>
+            </select>
+            <input type="text" id="f-exp" placeholder="解析（選填）" />
+          </div>
+          <div style="margin-bottom:10px;">
+            <input type="text" id="f-q" placeholder="輸入題目內容" required />
+          </div>
+          <div class="grid-2">
+            <input type="text" id="f-o0" placeholder="選項 A" required />
+            <input type="text" id="f-o1" placeholder="選項 B" required />
+            <input type="text" id="f-o2" placeholder="選項 C" required />
+            <input type="text" id="f-o3" placeholder="選項 D" required />
+          </div>
+          <div class="grid-2">
+            <select id="f-ans">
+              <option value="0">正解：選項 A</option>
+              <option value="1">正解：選項 B</option>
+              <option value="2">正解：選項 C</option>
+              <option value="3">正解：選項 D</option>
+            </select>
+            <div style="display:flex; gap:8px;">
+              <button type="submit" class="btn btn-ok" id="f-save-btn">新增題目</button>
+              <button type="button" class="btn btn-ghost" onclick="resetForm()">清空</button>
+            </div>
+          </div>
+        </form>
+
+        <div style="display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap; align-items:center;">
+          <input type="text" id="mgr-search" placeholder="搜尋關鍵字..." oninput="renderMgr()" style="max-width:240px;" />
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-ghost" onclick="exportJSON()">匯出 JSON</button>
+            <button type="button" class="btn btn-danger" onclick="resetDB()">重置 50 題</button>
+            <button type="button" class="btn btn-primary" onclick="openStart()">完成返回</button>
+          </div>
+        </div>
+
+        <div class="q-list" id="q-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_KEY = "quiz_shooter_ultimate_db_v1";
+    const BEST_KEY = "quiz_shooter_ultimate_best_v1";
+
+    const DEFAULT_DB = [
+      // 經營管理 (10)
+      { cat: "經營管理", q: "管理四大功能 POLC 不包含下列哪一項？", opts: ["規劃", "組織", "利潤", "控制"], ans: 2, exp: "POLC 為規劃、組織、領導、控制。" },
+      { cat: "經營管理", q: "SWOT 分析中代表「外部機會」的是？", opts: ["S", "W", "O", "T"], ans: 2, exp: "O 為 Opportunities。" },
+      { cat: "經營管理", q: "提出「需要層次理論」的學者是？", opts: ["泰勒", "馬斯洛", "費堯", "韋伯"], ans: 1, exp: "生理、安全、社交、尊重、自我實現。" },
+      { cat: "經營管理", q: "KPI 的中文名稱是？", opts: ["關鍵績效指標", "核心產品指數", "顧客價值表", "知識庫"], ans: 0, exp: "Key Performance Indicator。" },
+      { cat: "經營管理", q: "PDCA 循環中的「C」代表？", opts: ["Change", "Check 檢查", "Create", "Copy"], ans: 1, exp: "Plan-Do-Check-Act。" },
+      { cat: "經營管理", q: "精實創業強調先用最低成本推出？", opts: ["MVP 最小可行產品", "完美終極版", "全球量產版", "旗艦豪華版"], ans: 0, exp: "快速驗證市場假設。" },
+      { cat: "經營管理", q: "商業模式圖（BMC）共有幾個區塊？", opts: ["5 個", "7 個", "9 個", "12 個"], ans: 2, exp: "Business Model Canvas 共 9 大區塊。" },
+      { cat: "經營管理", q: "藍海策略的核心概念是？", opts: ["殺價競爭", "開創無競爭新市場", "併購對手", "裁員"], ans: 1, exp: "透過價值創新擺脫紅海。" },
+      { cat: "經營管理", q: "ESG 中的「G」代表？", opts: ["全球化", "公司治理", "綠能", "成長率"], ans: 1, exp: "Environmental, Social, Governance。" },
+      { cat: "經營管理", q: "甘特圖最適合用來管理？", opts: ["損益表", "專案時程進度", "存貨盤點", "員工薪資"], ans: 1, exp: "視覺化任務起訖與重疊時間。" },
+      // CVP與財務 (10)
+      { cat: "CVP與財務", q: "損益兩平點（BEP）是指？", opts: ["總收入等於總成本", "毛利 50%", "負債為零", "現金最多"], ans: 0, exp: "營業利益為 0，不賺不賠。" },
+      { cat: "CVP與財務", q: "售價 100 元、變動成本 60 元，邊際貢獻率是？", opts: ["20%", "40%", "60%", "80%"], ans: 1, exp: "(100-60) ÷ 100 = 40%。" },
+      { cat: "CVP與財務", q: "固定成本 80,000 元、單位邊際貢獻 40 元，兩平量為？", opts: ["1,000", "2,000", "4,000", "8,000"], ans: 1, exp: "80,000 ÷ 40 = 2,000 單位。" },
+      { cat: "CVP與財務", q: "下列哪項屬於「固定成本」？", opts: ["紙杯原料", "店面月租金", "外送抽成", "包材"], ans: 1, exp: "不隨銷售杯數增減。" },
+      { cat: "CVP與財務", q: "已經發生且無法回收的成本稱為？", opts: ["沉沒成本", "機會成本", "差別成本", "變動成本"], ans: 0, exp: "決策時應忽略沉沒成本。" },
+      { cat: "CVP與財務", q: "放棄的最佳替代方案價值稱為？", opts: ["歷史成本", "機會成本", "固定成本", "折舊"], ans: 1, exp: "選擇 A 時所犧牲的 B 之價值。" },
+      { cat: "CVP與財務", q: "稅後目標利潤反推稅前利潤的公式是？", opts: ["× (1-稅率)", "÷ (1-稅率)", "× 稅率", "＋ 稅率"], ans: 1, exp: "稅前 = 稅後 ÷ (1 - 稅率)。" },
+      { cat: "CVP與財務", q: "會計恆等式為？", opts: ["資產＝負債＋權益", "資產＝收入－費用", "負債＝資產＋權益", "權益＝收入"], ans: 0, exp: "資產負債表平衡核心。" },
+      { cat: "CVP與財務", q: "72 法則估算資產翻倍時間的算法是？", opts: ["72 ÷ 年報酬率", "72 × 報酬率", "72 - 稅率", "72 + 通膨"], ans: 0, exp: "年化 6% 約 12 年翻倍。" },
+      { cat: "CVP與財務", q: "想看企業「某段期間」賺多少錢應看？", opts: ["資產負債表", "綜合損益表", "備忘錄", "目錄"], ans: 1, exp: "損益表為流量報表。" },
+      // 行銷商情 (10)
+      { cat: "行銷商情", q: "行銷 4P 不包含下列哪一項？", opts: ["Product", "Price", "Profit", "Place"], ans: 2, exp: "4P 為產品、價格、通路、促銷。" },
+      { cat: "行銷商情", q: "STP 中的「T」代表？", opts: ["Testing", "Targeting 目標市場", "Timing", "Trust"], ans: 1, exp: "區隔、目標市場、定位。" },
+      { cat: "行銷商情", q: "GEO（生成式引擎最佳化）目標對象是？", opts: ["AI 搜尋與語言模型", "電視台", "紙本報紙", "傳單"], ans: 0, exp: "提升被 AI 摘要引用的機率。" },
+      { cat: "行銷商情", q: "中、大、特大杯讓中大杯只差 5 元是？", opts: ["誘餌效應", "長尾效應", "破窗效應", "蝴蝶效應"], ans: 0, exp: "引導消費者選高單價選項。" },
+      { cat: "行銷商情", q: "NPS 淨推薦值衡量的是？", opts: ["顧客推薦意願", "員工薪資", "毛利率", "股價"], ans: 0, exp: "0-10 分衡量忠誠與口碑。" },
+      { cat: "行銷商情", q: "資料有極端大值時，較能代表一般水準的是？", opts: ["平均值", "中位數", "總和", "全距"], ans: 1, exp: "不受極端值拉高影響。" },
+      { cat: "行銷商情", q: "相關係數 r 的範圍介於？", opts: ["0~100", "-1~+1", "0~1", "-10~10"], ans: 1, exp: "越接近 ±1 線性相關越強。" },
+      { cat: "行銷商情", q: "檢驗問卷信度最常用的指標是？", opts: ["Cronbach's α", "BMI", "ROI", "EPS"], ans: 0, exp: "一般 > 0.7 為可接受。" },
+      { cat: "行銷商情", q: "呈現「時間序列趨勢變化」最適合？", opts: ["圓餅圖", "折線圖", "文字雲", "樹狀圖"], ans: 1, exp: "清楚反映隨時間的起伏。" },
+      { cat: "行銷商情", q: "只改一個變數比較兩版成效的做法叫？", opts: ["A/B 測試", "盲測", "隨機猜", "普查"], ans: 0, exp: "量化找出高轉換率版本。" },
+      // AI與資訊 (10)
+      { cat: "AI與資訊", q: "LLM 編造不存在事實的現象稱作？", opts: ["幻覺", "快取", "壓縮", "編譯"], ans: 0, exp: "Hallucination，務必查核。" },
+      { cat: "AI與資訊", q: "RAG 檢索增強生成的優點是？", opts: ["先查可靠知識庫再答", "字變大", "螢幕變亮", "免網路"], ans: 0, exp: "可顯著降低幻覺。" },
+      { cat: "AI與資訊", q: "提示詞中加入幾個範例的技巧叫？", opts: ["Few-shot", "Zero-shot", "Cache", "Debug"], ans: 0, exp: "幫助 AI 掌握格式與語氣。" },
+      { cat: "AI與資訊", q: "負責網頁「互動邏輯與動畫」的是？", opts: ["HTML", "CSS", "JavaScript", "PDF"], ans: 2, exp: "HTML結構、CSS樣式、JS互動。" },
+      { cat: "AI與資訊", q: "RWD 響應式網頁設計的目的是？", opts: ["手機電腦皆好瀏覽", "只支援桌機", "只顯示黑白", "關閉圖片"], ans: 0, exp: "自動適應不同螢幕尺寸。" },
+      { cat: "AI與資訊", q: "localStorage 的資料儲存在哪裡？", opts: ["使用者瀏覽器本地端", "政府伺服器", "印表機", "USB"], ans: 0, exp: "重整頁面資料不會消失。" },
+      { cat: "AI與資訊", q: "HTTPS 比 HTTP 多了？", opts: ["加密傳輸安全性", "速度慢十倍", "免連網", "大字體"], ans: 0, exp: "TLS/SSL 加密保護。" },
+      { cat: "AI與資訊", q: "SVG 向量圖最大的優勢是？", opts: ["放大不失真", "檔案超大", "只能正方形", "不能變色"], ans: 0, exp: "適合 Icon 與幾何圖示。" },
+      { cat: "AI與資訊", q: "Git 版本控制中 commit 代表？", opts: ["存成歷史快照點", "刪除專案", "重開機", "下載圖片"], ans: 0, exp: "方便未來回溯修改。" },
+      { cat: "AI與資訊", q: "2FA 雙因素驗證能強化什麼？", opts: ["帳號安全性", "螢幕亮度", "喇叭音量", "網速"], ans: 0, exp: "多一層動態或硬體確認。" },
+      // 花蓮與通識 (10)
+      { cat: "花蓮與通識", q: "花蓮七星潭的真實地形是？", opts: ["弧形礫石海灣", "火山口", "珊瑚礁湖", "淡水湖"], ans: 0, exp: "緊鄰太平洋的礫石海灣。" },
+      { cat: "花蓮與通識", q: "花蓮最大的內陸湖泊是？", opts: ["鯉魚潭", "日月潭", "澄清湖", "西湖"], ans: 0, exp: "位於壽豐鄉，適合環潭散步。" },
+      { cat: "花蓮與通識", q: "太魯閣國家公園以什麼地景聞名？", opts: ["大理石峽谷", "沙漠", "冰河", "活火山"], ans: 0, exp: "立霧溪下切大理石岩層而成。" },
+      { cat: "花蓮與通識", q: "吉安鄉著名的三級古蹟日式寺院是？", opts: ["慶修院", "龍山寺", "行天宮", "媽祖廟"], ans: 0, exp: "台灣保存最完整的日式寺院之一。" },
+      { cat: "花蓮與通識", q: "台灣第一個獲得「國際慢城」認證的是？", opts: ["鳳林鎮", "花蓮市", "台北信義區", "高雄市"], ans: 0, exp: "以慢活與客家文化著稱。" },
+      { cat: "花蓮與通識", q: "台灣反詐騙專線號碼是？", opts: ["110", "119", "165", "113"], ans: 2, exp: "24 小時防詐騙諮詢通報。" },
+      { cat: "花蓮與通識", q: "番茄鐘工作法經典時間分配是？", opts: ["專注25分休息5分", "專注3小時", "休息25分", "不休息"], ans: 0, exp: "克服拖延並維持專注。" },
+      { cat: "花蓮與通識", q: "健康減脂的科學核心原則是？", opts: ["不吃澱粉", "溫和赤字＋足量蛋白＋肌力訓練", "只喝水", "每天只吃蘋果"], ans: 1, exp: "保護肌肉量、避免復胖。" },
+      { cat: "花蓮與通識", q: "地球大氣中含量最多的氣體是？", opts: ["氧氣", "氮氣", "二氧化碳", "氫氣"], ans: 1, exp: "氮氣約佔 78%。" },
+      { cat: "花蓮與通識", q: "燙傷急救五字口訣是？", opts: ["沖脫泡蓋送", "拉推壓抬叫", "停看聽想走", "快狠準穩強"], ans: 0, exp: "先沖冷水降溫是關鍵。" }
+    ].map((x, i) => ({ id: "d-" + (i + 1), ...x }));
+
+    let db = [];
+    let selectedCats = new Set();
+    let bestScore = parseInt(localStorage.getItem(BEST_KEY) || "0", 10);
+    let soundOn = true;
+    let audioCtx = null;
+
+    function loadDB() {
+      try {
+        const s = localStorage.getItem(DB_KEY);
+        db = s ? JSON.parse(s) : [...DEFAULT_DB];
+      } catch { db = [...DEFAULT_DB]; }
+      if (!db.length) db = [...DEFAULT_DB];
+      selectedCats = new Set(db.map(q => q.cat));
+      document.getElementById("top-cnt").textContent = db.length;
+      document.getElementById("best-score-ui").textContent = bestScore;
+      renderCatChecks();
+    }
+    function saveDB() {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+      document.getElementById("top-cnt").textContent = db.length;
+      renderCatChecks();
+    }
+
+    function renderCatChecks() {
+      const cats = [...new Set(db.map(q => q.cat))];
+      const wrap = document.getElementById("cat-checks");
+      wrap.innerHTML = cats.map(c => {
+        const cnt = db.filter(q => q.cat === c).length;
+        const chk = selectedCats.has(c) ? "checked" : "";
+        return `<label class="cat-chip"><input type="checkbox" ${chk} onchange="toggleCat('${c}', this.checked)" />${c} (${cnt})</label>`;
+      }).join("");
+    }
+    function toggleCat(c, on) { on ? selectedCats.add(c) : selectedCats.delete(c); }
+
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById("btn-sound").textContent = `音效：${soundOn ? "開" : "關"}`;
+    }
+    function beep(freq, type = "sine", dur = 0.1, vol = 0.07) {
+      if (!soundOn) return;
+      try {
+        ensureAudio();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch {}
+    }
+
+    const arena = document.getElementById("arena");
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+    let W = 800, H = 500;
+    let mouse = { x: 400, y: 250 };
+    let stars = [], targets = [], particles = [], lasers = [], floats = [];
+    let deck = [], qIdx = 0, score = 0, combo = 0, maxCombo = 0, hp = 3, shots = 0, hits = 0;
+    let playing = false, mode = "normal", shake = 0, wrongLog = [], qTimer = null, timeLeft = 0;
+
+    function resize() {
+      const r = arena.getBoundingClientRect();
+      W = canvas.width = Math.max(360, Math.floor(r.width || window.innerWidth));
+      H = canvas.height = Math.max(400, Math.floor(r.height || (window.innerHeight - 140)));
+      stars = Array.from({ length: 75 }, () => ({ x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.8+0.4, s: Math.random()*0.4+0.12 }));
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function showToast(msg, ok = true) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.borderColor = ok ? "#22c55e" : "#ef4444";
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function updateHUD() {
+      document.getElementById("hud-score").textContent = score;
+      document.getElementById("hud-combo").textContent = combo;
+      document.getElementById("hud-hp").textContent = mode === "practice" ? "∞" : hp;
+      document.getElementById("hud-idx").textContent = deck.length ? Math.min(qIdx + 1, deck.length) : 0;
+      document.getElementById("hud-tot").textContent = deck.length;
+    }
+
+    function openStart() {
+      playing = false; clearInterval(qTimer);
+      document.getElementById("start-overlay").classList.remove("hidden");
+      document.getElementById("end-overlay").classList.add("hidden");
+      document.getElementById("mgr-overlay").classList.add("hidden");
+      document.getElementById("best-score-ui").textContent = bestScore;
+    }
+
+    function startGame() {
+      const pool = db.filter(q => selectedCats.has(q.cat));
+      if (!pool.length) return alert("請至少勾選 1 個出題領域！");
+      resize(); ensureAudio();
+      mode = document.getElementById("opt-mode").value;
+      const limit = parseInt(document.getElementById("opt-count").value, 10);
+      deck = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(limit, pool.length));
+      qIdx = 0; score = 0; combo = 0; maxCombo = 0; hp = 3; shots = 0; hits = 0; wrongLog = [];
+      targets = []; particles = []; lasers = []; floats = [];
+      playing = true;
+      document.getElementById("start-overlay").classList.add("hidden");
+      document.getElementById("end-overlay").classList.add("hidden");
+      document.getElementById("mgr-overlay").classList.add("hidden");
+      spawnQuestion();
+      updateHUD();
+    }
+
+    function spawnQuestion() {
+      clearInterval(qTimer);
+      if (qIdx >= deck.length || (mode !== "practice" && hp <= 0)) return endGame();
+
+      const item = deck[qIdx];
+      document.getElementById("q-cat").textContent = `關卡 ${qIdx + 1} ／ ${item.cat}`;
+      document.getElementById("q-text").textContent = item.q;
+
+      const colors = ["#e21b3c", "#1368ce", "#d89e00", "#26890c"];
+      const laneX = [0.18, 0.39, 0.61, 0.82].sort(() => Math.random() - 0.5);
+      const speedMul = mode === "extreme" ? 1.55 + combo * 0.12 : 1.0 + qIdx * 0.03;
+
+      targets = item.opts.map((label, i) => {
+        const w = Math.min(230, Math.max(145, W * 0.2));
+        const h = 66;
+        return {
+          x: Math.max(w/2+12, Math.min(W-w/2-12, W * laneX[i])),
+          y: 68 + Math.random() * Math.max(80, H - 200),
+          vx: (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 0.9) * speedMul,
+          vy: (Math.random() < 0.5 ? -1 : 1) * (0.65 + Math.random() * 0.65) * speedMul,
+          w, h, label, isCorrect: i === item.ans, color: colors[i]
+        };
+      });
+
+      const secLimit = mode === "extreme" ? 10 : 0;
+      if (secLimit > 0) {
+        timeLeft = secLimit;
+        document.getElementById("timer-bar").style.width = "100%";
+        document.getElementById("q-timer-text").textContent = `｜限時 ${timeLeft}s`;
+        qTimer = setInterval(() => {
+          timeLeft = Math.max(0, +(timeLeft - 0.1).toFixed(1));
+          document.getElementById("timer-bar").style.width = `${(timeLeft / secLimit) * 100}%`;
+          document.getElementById("q-timer-text").textContent = `｜限時 ${Math.ceil(timeLeft)}s`;
+          if (timeLeft <= 0) {
+            clearInterval(qTimer);
+            handleWrong(item, "逾時未擊中");
+          }
+        }, 100);
+      } else {
+        document.getElementById("timer-bar").style.width = "100%";
+        document.getElementById("q-timer-text").textContent = "";
+      }
+      updateHUD();
+    }
+
+    function handleWrong(curQ, picked) {
+      combo = 0;
+      if (mode !== "practice") hp--;
+      shake = 12;
+      wrongLog.push({ q: curQ.q, picked, right: curQ.opts[curQ.ans], exp: curQ.exp || "" });
+      beep(170, "square", 0.18, 0.09);
+      showToast(`失誤！正解：${curQ.opts[curQ.ans]}｜${curQ.exp || ""}`, false);
+      qIdx++;
+      spawnQuestion();
+      updateHUD();
+    }
+
+    function explode(x, y, color, n = 28) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 6;
+        particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: 1, r: 3 + Math.random()*4, color });
+      }
+    }
+
+    function getPt(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height) };
+    }
+
+    canvas.addEventListener("pointermove", e => { mouse = getPt(e); });
+    canvas.addEventListener("pointerdown", e => {
+      if (!playing) return;
+      const { x, y } = getPt(e);
+      mouse = { x, y };
+      shots++;
+      beep(680, "sawtooth", 0.06, 0.05);
+      lasers.push({ x1: W/2, y1: H-8, x2: x, y2: y, life: 1 });
+
+      const hit = targets.find(t => x >= t.x - t.w/2 && x <= t.x + t.w/2 && y >= t.y - t.h/2 && y <= t.y + t.h/2);
+      if (!hit) return;
+
+      const curQ = deck[qIdx];
+      if (hit.isCorrect) {
+        hits++; combo++;
+        if (combo > maxCombo) maxCombo = combo;
+        const pts = 100 + combo * 25 + (mode === "extreme" ? 50 : 0);
+        score += pts;
+        explode(hit.x, hit.y, "#22c55e", 34);
+        floats.push({ x: hit.x, y: hit.y, txt: `+${pts}`, life: 1, color: "#4ade80" });
+        beep(523, "triangle", 0.09, 0.09);
+        setTimeout(() => beep(784, "triangle", 0.14, 0.09), 75);
+        showToast(`命中正解！+${pts} 分｜${curQ.exp || ""}`, true);
+        qIdx++; spawnQuestion(); updateHUD();
+      } else {
+        explode(hit.x, hit.y, "#ef4444", 24);
+        floats.push({ x: hit.x, y: hit.y, txt: "MISS", life: 1, color: "#f87171" });
+        handleWrong(curQ, hit.label);
+      }
+    });
+
+    function endGame() {
+      playing = false; clearInterval(qTimer); targets = [];
+      if (score > bestScore) { bestScore = score; localStorage.setItem(BEST_KEY, String(bestScore)); }
+      const acc = shots ? Math.round((hits / shots) * 100) : 0;
+      document.getElementById("end-title").textContent = (mode === "practice" || hp > 0) ? "防衛成功！" : "護盾歸零";
+      document.getElementById("end-sub").textContent = `最高紀錄：${bestScore} 分｜完成 ${Math.min(qIdx, deck.length)} / ${deck.length} 題`;
+      document.getElementById("end-score").textContent = score;
+      document.getElementById("end-acc").textContent = `${acc}%`;
+      document.getElementById("end-streak").textContent = maxCombo;
+      const rl = document.getElementById("review-list");
+      rl.innerHTML = wrongLog.length
+        ? wrongLog.map((w, i) => `<div class="review-item"><strong>${i+1}. ${w.q}</strong><br/>你的射擊：<span style="color:#fca5a5">${w.picked}</span>｜正解：<span style="color:#86efac">${w.right}</span><br/>解析：${w.exp}</div>`).join("")
+        : `<p style="color:#4ade80; font-weight:800; padding:10px 0;">完美全對！沒有任何錯題。</p>`;
+      document.getElementById("end-overlay").classList.remove("hidden");
+    }
+
+    function rr(x, y, w, h, r) {
+      ctx.beginPath(); ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y);
+      ctx.quadraticCurveTo(x+w, y, x+w, y+r); ctx.lineTo(x+w, y+h-r);
+      ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h); ctx.lineTo(x+r, y+h);
+      ctx.quadraticCurveTo(x, y+h, x, y+h-r); ctx.lineTo(x, y+r);
+      ctx.quadraticCurveTo(x, y, x+r, y); ctx.closePath();
+    }
+
+    function loop() {
+      ctx.save();
+      if (shake > 0.2) { ctx.translate((Math.random()-0.5)*shake, (Math.random()-0.5)*shake); shake *= 0.85; }
+      ctx.clearRect(0, 0, W, H);
+
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      for (const s of stars) {
+        s.y += s.s; if (s.y > H) { s.y = 0; s.x = Math.random()*W; }
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill();
+      }
+
+      for (const t of targets) {
+        t.x += t.vx; t.y += t.vy;
+        if (t.x - t.w/2 < 10) { t.x = t.w/2 + 10; t.vx = Math.abs(t.vx); }
+        if (t.x + t.w/2 > W - 10) { t.x = W - t.w/2 - 10; t.vx = -Math.abs(t.vx); }
+        if (t.y - t.h/2 < 14) { t.y = t.h/2 + 14; t.vy = Math.abs(t.vy); }
+        if (t.y + t.h/2 > H - 68) { t.y = H - 68 - t.h/2; t.vy = -Math.abs(t.vy); }
+
+        ctx.save(); ctx.translate(t.x, t.y);
+        ctx.fillStyle = t.color; ctx.strokeStyle = "rgba(255,255,255,0.88)"; ctx.lineWidth = 2.5;
+        rr(-t.w/2, -t.h/2, t.w, t.h, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.font = "700 15px 'Noto Sans TC', sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(t.label, 0, 0, t.w - 18);
+        ctx.restore();
+      }
+
+      for (let i = lasers.length - 1; i >= 0; i--) {
+        const l = lasers[i];
+        ctx.strokeStyle = `rgba(56,189,248,${l.life})`; ctx.lineWidth = 4 * l.life;
+        ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke();
+        l.life -= 0.14; if (l.life <= 0) lasers.splice(i, 1);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life -= 0.035;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      for (let i = floats.length - 1; i >= 0; i--) {
+        const f = floats[i];
+        f.y -= 1.2; f.life -= 0.028;
+        if (f.life <= 0) { floats.splice(i, 1); continue; }
+        ctx.globalAlpha = f.life; ctx.fillStyle = f.color; ctx.font = "900 22px system-ui";
+        ctx.textAlign = "center"; ctx.fillText(f.txt, f.x, f.y);
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(W/2, H-6, 24, Math.PI, 0); ctx.fill();
+
+      if (playing) {
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(mouse.x, mouse.y, 16, 0, Math.PI*2);
+        ctx.moveTo(mouse.x-22, mouse.y); ctx.lineTo(mouse.x+22, mouse.y);
+        ctx.moveTo(mouse.x, mouse.y-22); ctx.lineTo(mouse.x, mouse.y+22); ctx.stroke();
+      }
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    // 題庫管理
+    function openManager() {
+      playing = false; clearInterval(qTimer);
+      document.getElementById("start-overlay").classList.add("hidden");
+      document.getElementById("end-overlay").classList.add("hidden");
+      document.getElementById("mgr-overlay").classList.remove("hidden");
+      renderMgr();
+    }
+    function renderMgr() {
+      const kw = (document.getElementById("mgr-search").value || "").trim().toLowerCase();
+      const list = db.filter(q => !kw || q.q.toLowerCase().includes(kw) || q.cat.toLowerCase().includes(kw));
+      document.getElementById("q-list").innerHTML = list.map(q => `
+        <div class="q-row">
+          <div>
+            <strong>[${q.cat}] ${q.q}</strong>
+            <small>正解：${q.opts[q.ans]} ${q.exp ? "｜" + q.exp : ""}</small>
+          </div>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            <button type="button" class="btn btn-ghost" style="padding:4px 8px; font-size:0.75rem;" onclick="editQ('${q.id}')">編</button>
+            <button type="button" class="btn btn-danger" style="padding:4px 8px; font-size:0.75rem;" onclick="delQ('${q.id}')">刪</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    function saveQ(e) {
+      e.preventDefault();
+      const id = document.getElementById("edit-id").value;
+      const item = {
+        id: id || "c-" + Date.now(),
+        cat: document.getElementById("f-cat").value,
+        q: document.getElementById("f-q").value.trim(),
+        opts: [
+          document.getElementById("f-o0").value.trim(),
+          document.getElementById("f-o1").value.trim(),
+          document.getElementById("f-o2").value.trim(),
+          document.getElementById("f-o3").value.trim()
+        ],
+        ans: parseInt(document.getElementById("f-ans").value, 10),
+        exp: document.getElementById("f-exp").value.trim()
+      };
+      if (id) { const i = db.findIndex(x => x.id === id); if (i !== -1) db[i] = item; }
+      else db.unshift(item);
+      selectedCats.add(item.cat); saveDB(); resetForm(); renderMgr();
+    }
+    function editQ(id) {
+      const q = db.find(x => x.id === id); if (!q) return;
+      document.getElementById("edit-id").value = q.id;
+      document.getElementById("f-cat").value = q.cat;
+      document.getElementById("f-q").value = q.q;
+      ["0","1","2","3"].forEach(i => document.getElementById("f-o"+i).value = q.opts[i]);
+      document.getElementById("f-ans").value = String(q.ans);
+      document.getElementById("f-exp").value = q.exp || "";
+      document.getElementById("f-save-btn").textContent = "更新題目";
+    }
+    function resetForm() {
+      document.getElementById("q-form").reset();
+      document.getElementById("edit-id").value = "";
+      document.getElementById("f-save-btn").textContent = "新增題目";
+    }
+    function delQ(id) { db = db.filter(x => x.id !== id); saveDB(); renderMgr(); }
+    function resetDB() { if (confirm("確定重置為預設 50 題？")) { db = [...DEFAULT_DB]; selectedCats = new Set(db.map(x => x.cat)); saveDB(); renderMgr(); } }
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `quiz_shooter_${db.length}q.json`; a.click();
+    }
+
+    loadDB();
+    loop();
+  </script>
+</body>
+</html>
